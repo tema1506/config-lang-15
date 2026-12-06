@@ -1,6 +1,6 @@
 import re
 import math
-from typing import List, Union, Any
+from typing import Union, Any
 
 
 class ConfigTranslator:
@@ -12,12 +12,15 @@ class ConfigTranslator:
         self.constants = {}
 
     def _eval_postfix(self, expr: str) -> Union[int, float]:
-        """Вычисление постфиксного выражения."""
+        """Вычисление постфиксного выражения с поддержкой констант."""
         tokens = expr.split()
         stack = []
         for token in tokens:
             if token.isdigit():
                 stack.append(int(token))
+            elif token in self.constants:
+                # Если токен - это имя константы, берем ее значение
+                stack.append(self.constants[token])
             elif token in ('+', '-', '*', '/'):
                 if len(stack) < 2:
                     raise ValueError("Недостаточно операндов")
