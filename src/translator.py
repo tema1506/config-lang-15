@@ -2,6 +2,9 @@ import re
 import math
 from typing import Union, Any
 
+# Константа для проверки количества операндов (закрывает М1)
+MIN_OPERANDS = 2
+
 
 class ConfigTranslator:
     """Класс для трансляции учебного языка в TOML."""
@@ -11,6 +14,23 @@ class ConfigTranslator:
         self.lines = text.splitlines()
         self.constants = {}
 
+    def _apply_binary_math(self, token: str, stack: list) -> None:
+        """Применяет бинарную математическую операцию к стеку."""
+        b = stack.pop()
+        a = stack.pop()
+        if token == '+':
+            stack.append(a + b)
+        elif token == '-':
+            stack.append(a - b)
+        elif token == '*':
+            stack.append(a * b)
+        elif token == '/':
+            if b == 0:
+                raise ValueError("Деление на ноль")
+            stack.append(a / b)
+        elif token == 'pow':
+            stack.append(math.pow(a, b))
+
     def _eval_postfix(self, expr: str) -> Union[int, float]:
         """Вычисление постфиксного выражения с поддержкой констант."""
         tokens = expr.split()
@@ -19,36 +39,19 @@ class ConfigTranslator:
             if token.isdigit():
                 stack.append(int(token))
             elif token in self.constants:
-                # Если токен - это имя константы, берем ее значение
                 stack.append(self.constants[token])
-            elif token in ('+', '-', '*', '/'):
-                if len(stack) < 2:
+            elif token in ('+', '-', '*', '/', 'pow'):
+                if len(stack) < MIN_OPERANDS:
                     raise ValueError("Недостаточно операндов")
-                b = stack.pop()
-                a = stack.pop()
-                if token == '+':
-                    stack.append(a + b)
-                elif token == '-':
-                    stack.append(a - b)
-                elif token == '*':
-                    stack.append(a * b)
-                elif token == '/':
-                    if b == 0:
-                        raise ValueError("Деление на ноль")
-                    stack.append(a / b)
+                self._apply_binary_math(token, stack)
             elif token == 'sqrt':
-                if not stack:
+                if len(stack) < 1:
                     raise ValueError("Недостаточно операндов")
                 a = stack.pop()
                 stack.append(math.sqrt(a))
-            elif token == 'pow':
-                if len(stack) < 2:
-                    raise ValueError("Недостаточно операндов")
-                b = stack.pop()
-                a = stack.pop()
-                stack.append(math.pow(a, b))
             else:
                 raise ValueError(f"Неизвестный токен: {token}")
+                
         if len(stack) != 1:
             raise ValueError("Неверное выражение")
         return stack[0]
