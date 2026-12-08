@@ -2,9 +2,6 @@ import re
 import math
 from typing import Union, Any
 
-"""Константа для проверки количества операндов (закрывает М1)."""
-MIN_OPERANDS = 2
-
 
 class ConfigTranslator:
     """Класс для трансляции учебного языка в TOML."""
@@ -25,7 +22,7 @@ class ConfigTranslator:
         elif token == '*':
             stack.append(a * b)
         elif token == '/':
-            if b == 0:
+            if not b:
                 raise ValueError("Деление на ноль")
             stack.append(a / b)
         elif token == 'pow':
@@ -41,11 +38,11 @@ class ConfigTranslator:
             elif token in self.constants:
                 stack.append(self.constants[token])
             elif token in ('+', '-', '*', '/', 'pow'):
-                if len(stack) < MIN_OPERANDS:
+                if len(stack) < 2:
                     raise ValueError("Недостаточно операндов")
                 self._apply_binary_math(token, stack)
             elif token == 'sqrt':
-                if len(stack) < 1:
+                if not stack:
                     raise ValueError("Недостаточно операндов")
                 a = stack.pop()
                 stack.append(math.sqrt(a))
